@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import jsPDF from "jspdf";
 
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import WarningIcon from "@mui/icons-material/Warning";
+import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
+
 const SCAN_TYPES = ["mri", "ct"];
 
 export default function App() {
@@ -60,7 +64,6 @@ export default function App() {
     doc.text("Scan Details", 20, 50);
     doc.setFontSize(11);
     doc.text(`File Name: ${file.name}`, 20, 60);
-    doc.text(`File Size: ${(file.size / 1024).toFixed(1)} KB`, 20, 70);
     doc.text(`Scan Type: ${scanType.toUpperCase()}`, 20, 80);
 
     doc.line(20, 85, 190, 85); // horizontal line
@@ -79,7 +82,7 @@ export default function App() {
       135,
       { maxWidth: 170 },
     );
-    doc.save("OncoVision_Report.pdf");
+    doc.save(`${file.name.replace(/\.[^/.]+$/, "")}_OncoVision_Report.pdf`);
   }
 
   async function predict() {
@@ -197,7 +200,7 @@ export default function App() {
           </section>
 
           <aside className="side-panel">
-            <h3>Scan Type</h3>
+            <h3>Modality</h3>
 
             <div className="scan-tabs" role="group" aria-label="Scan type">
               {SCAN_TYPES.map((type) => (
@@ -213,84 +216,119 @@ export default function App() {
                 </button>
               ))}
             </div>
+            <p className="modality-hint">
+              Select type of the scan. This will affect the result.
+            </p>
 
             <div className="side-content">
-              <div className="details-block">
-                <h3>File details</h3>
+              <section className="details-block">
+                <div className="details-header">
+                  <h3 id="file-details-heading">File details</h3>
+                </div>
 
-                {file ? (
-                  <div className="details-list">
-                    <div className="details-row">
-                      <span className="detail-label">Name</span>
-                      <span className="detail-value" title={file.name}>
-                        {file.name}
-                      </span>
+                <div className="details-body">
+                  {file ? (
+                    <div className="details-list">
+                      <div className="details-row">
+                        <span className="detail-label">Name</span>
+                        <span className="detail-value" title={file.name}>
+                          {file.name}
+                        </span>
+                      </div>
+                      <div className="details-row">
+                        <span className="detail-label">Size</span>
+                        <span className="detail-value">
+                          {(file.size / 1024).toFixed(1)} KB
+                        </span>
+                      </div>
+                      <div className="details-row">
+                        <span className="detail-label">Type</span>
+                        <span className="detail-value">
+                          {scanType.toUpperCase()}
+                        </span>
+                      </div>
                     </div>
-                    <div className="details-row">
-                      <span className="detail-label">Size</span>
-                      <span className="detail-value">
-                        {(file.size / 1024).toFixed(1)} KB
-                      </span>
-                    </div>
-                    <div className="details-row">
-                      <span className="detail-label">Type</span>
-                      <span className="detail-value">
-                        {scanType.toUpperCase()}
-                      </span>
-                    </div>
+                  ) : (
+                    <p className="empty-detail">No file selected</p>
+                  )}
+                </div>
+              </section>
+
+              {error && (
+                <div
+                  className="message error-message analysis-error"
+                  role="alert"
+                >
+                  <div className="analysis-error-heading">
+                    <ErrorOutlinedIcon
+                      className="error-icon"
+                      aria-hidden="true"
+                    />
+                    <strong>Analysis failed</strong>
                   </div>
-                ) : (
-                  <p className="empty-detail">No file selected</p>
-                )}
-              </div>
+                  <span>{error}</span>
+                </div>
+              )}
 
               {result && (
                 <div className="result-block">
-                  <h3>Result</h3>
-                  <p
-                    className={`result-text ${result.label === "no tumor" ? "ok" : "alert"}`}
-                  >
-                    <span className="result-label">
-                      {result.label.toUpperCase()}
-                    </span>
-                    <span className="result-confidence">
-                      {result.confidence}
+                  <div className="result-card">
+                    <h4 className="result-heading">Model prediction</h4>
+                    <p
+                      className={`result-text ${result.label === "no tumor" ? "ok" : "alert"}`}
+                    >
+                      <span className="result-label">
+                        {result.label.charAt(0).toUpperCase() +
+                          result.label.slice(1)}
+                      </span>
+                      <span className="result-confidence">
+                        model confidence: {result.confidence}
+                      </span>
+                    </p>
+                  </div>
+                  <p className="diagnosis-warning">
+                    <WarningIcon className="warning-icon" aria-hidden="true" />
+                    <span>
+                      This is not a medical diagnosis. Consult a qualified
+                      healthcare professional.
                     </span>
                   </p>
                 </div>
               )}
-
-              {error && (
-                <p className="message error-message" role="alert">
-                  {error}
-                </p>
-              )}
             </div>
 
-            <button
-              type="button"
-              className="predict-button"
-              onClick={predict}
-              disabled={!file || loading}
-            >
-              {loading && <span className="spinner" aria-hidden="true" />}
-              {loading ? "Predicting..." : "Predict"}
-            </button>
+            <div className="buttons-container">
+              <button
+                type="button"
+                className="predict-button"
+                onClick={predict}
+                disabled={!file || loading}
+              >
+                {loading && <span className="spinner" aria-hidden="true" />}
+                {loading ? "Predicting..." : "Predict"}
+              </button>
 
-            <button
-              type="button"
-              className="export-button"
-              onClick={exportPDF}
-              disabled={!result || !file}
-            >
-              Export PDF
-            </button>
+              {result && (
+                <button
+                  type="button"
+                  className="export-button"
+                  onClick={exportPDF}
+                  disabled={!result || !file}
+                >
+                  Export PDF
+                </button>
+              )}
+            </div>
           </aside>
         </div>
       </div>
 
       <footer className="app-footer">
         <div className="footer-disclaimer">
+          <InfoOutlinedIcon
+            className="footer-info-icon"
+            style={{ width: 16, height: 16 }}
+          />
           <p>
             OncoVision is an AI-assisted tool intended to support medical image
             analysis. Its results are not a medical diagnosis and must not
