@@ -18,7 +18,7 @@ def preprocess_img(file):
 
 
 def preprocess_dicom(file):
-    dicom = pydicom.dcmread(io.BytesIO(file_bytes))
+    dicom = pydicom.dcmread(io.BytesIO(file))
     img = dicom.pixel_array
 
     # normalize image

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import jsPDF from "jspdf";
+import * as dcmjs from "dcmjs";
 
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -46,6 +47,35 @@ export default function App() {
     if (!allowedExtensions.includes(fileExtension)) return "Invalid file type";
 
     return null;
+  }
+
+  async function handleDicomFile(file) {
+    const fileExtension = file.name
+      .slice(file.name.lastIndexOf("."))
+      .toLowerCase();
+    if (fileExtension !== ".dcm") {
+      return;
+    }
+    try {
+      const dicom = dcmjs.data.DicomMessage.readFile(await file.arrayBuffer());
+      const dataset = dcmjs.data.DicomMetaDictionary.naturalizeDataset(
+        dicom.dict,
+      );
+      const modality = String(dataset.Modality ?? "")
+        .trim()
+        .toUpperCase();
+      const scanTypeFromModality =
+        modality === "MR" ? "mri" : modality === "CT" ? "ct" : null;
+      if (!scanTypeFromModality) {
+        return;
+      }
+
+      setScanType(scanTypeFromModality);
+      setResult(null);
+      setError("");
+    } catch {
+      setError("Failed to read DICOM file metadata.");
+    }
   }
 
   function exportPDF() {
@@ -165,7 +195,7 @@ export default function App() {
                   <span className="dicom-mark">DICOM</span>
                   <span>Preview unavailable for this file type</span>
                 </div>
-              ) : previewUrl ? (
+              ) : file && previewUrl ? (
                 <img
                   className="scan-image"
                   src={previewUrl}
@@ -192,9 +222,14 @@ export default function App() {
               type="file"
               accept="image/*,.dcm"
               onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
+                const selectedFile = event.target.files?.[0] ?? null;
+
+                setFile(selectedFile);
                 setResult(null);
                 setError("");
+                if (selectedFile) {
+                  handleDicomFile(selectedFile);
+                }
               }}
             />
           </section>
