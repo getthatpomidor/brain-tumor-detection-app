@@ -23,6 +23,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
+    "dcmjs": "^1.1.1",
     "jspdf": "^4.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
